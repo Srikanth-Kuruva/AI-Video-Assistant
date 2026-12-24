@@ -1,42 +1,54 @@
 # Local Video AI
 
-A privacy-focused Streamlit assistant that answers questions and summarizes YouTube or local videos using timestamped transcripts, Ollama embeddings and generation, and ChromaDB.
+A small Streamlit app that lets you chat with YouTube videos or local video files. It builds a timestamped transcript, stores it in a local ChromaDB index, and uses Ollama to answer questions or generate summaries.
 
-## Requirements
+Everything runs on your machine. Transcripts and video data are saved locally under `data/`.
 
-- Windows or Linux
-- Python 3.10+
-- FFmpeg in `PATH`
-- Ollama running locally
-- Internet access for YouTube transcript/metadata retrieval
+## Features
 
-## Setup
+- Paste a YouTube URL or upload an MP4, MOV, or MKV file
+- Use an existing YouTube transcript when one is available
+- Fall back to Faster Whisper for videos without an accessible transcript
+- Ask questions and get answers with timestamp references
+- Generate a summary of the current video
+- Reuse previously processed videos
+
+## Before you start
+
+You will need:
+
+- Python 3.10 or newer
+- [FFmpeg](https://ffmpeg.org/download.html) available on your `PATH`
+- [Ollama](https://ollama.com/) running locally
+
+The app uses `llama3.2:3b` for answers and `nomic-embed-text` for search. Download them once with:
+
+```powershell
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
+```
+
+## Running it
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-ollama pull llama3.2:3b
-ollama pull nomic-embed-text
-```
-
-Start the app:
-
-```powershell
 streamlit run app.py
 ```
 
-Open the URL printed by Streamlit, normally `http://localhost:8501`.
+Streamlit will print a local URL, usually `http://localhost:8501`.
 
-## Processing behavior
+## How it works
 
-- YouTube URLs are checked for accessible transcripts first.
-- If no transcript is available, the app attempts permitted audio download and faster-whisper transcription.
-- Local MP4, MOV, and MKV files are extracted with FFmpeg and transcribed with faster-whisper.
-- Each processed video receives an isolated persistent ChromaDB collection.
-- Video transcripts are reused when processed again.
+For YouTube videos, the app first checks for a published transcript. If none is available, it downloads the audio where permitted and transcribes it locally. For uploaded videos, FFmpeg extracts the audio and Faster Whisper creates the transcript.
 
-## Configuration
+The transcript is split into chunks, added to a separate ChromaDB collection for the video, and used to find relevant context during chat.
 
-The default models are `llama3.2:3b` and `nomic-embed-text`. Change `CHAT_MODEL` and `EMBED_MODEL` near the top of `app.py` if needed.
+You can override the default Ollama models with environment variables:
+
+```powershell
+$env:OLLAMA_CHAT_MODEL="llama3.2:3b"
+$env:OLLAMA_EMBED_MODEL="nomic-embed-text"
+```
